@@ -1,0 +1,28 @@
+name: Unpack kit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip and commit
+        run: |
+          set -e
+          ls -la
+          unzip -o porter-kulkas-kit.zip
+          rm -f porter-kulkas-kit.zip
+          ls -la
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git reset -- .github/workflows/render-porter-kulkas.yml
+          git checkout -- .github/workflows/render-porter-kulkas.yml 2>/dev/null || true
+          git status --short
+          git commit -m "Unpack porter-kulkas kit" || echo "nothing to commit"
+          git push

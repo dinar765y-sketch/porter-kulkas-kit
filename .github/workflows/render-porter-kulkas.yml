@@ -1,0 +1,80 @@
+name: Render porter-kulkas
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = dissolve window only, full = 12 chunks"
+        type: choice
+        required: true
+        default: test
+        options:
+          - test
+          - full
+
+jobs:
+  test:
+    if: inputs.mode == 'test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install system deps for headless Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2
+      - run: npm ci
+      - name: Render test window
+        env:
+          VIDEO: 30_porter_kulkas
+        run: npx remotion render src/index.ts "$VIDEO" out/test.mp4 --frames=567-585 --concurrency=4 --log=verbose
+      - uses: actions/upload-artifact@v4
+        with:
+          name: porter-kulkas-test
+          path: out/test.mp4
+          if-no-files-found: error
+
+  full:
+    if: inputs.mode == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {chunk: c01, frames: "0-150"}
+          - {chunk: c02, frames: "151-301"}
+          - {chunk: c03, frames: "302-452"}
+          - {chunk: c04, frames: "453-603"}
+          - {chunk: c05, frames: "604-754"}
+          - {chunk: c06, frames: "755-905"}
+          - {chunk: c07, frames: "906-1056"}
+          - {chunk: c08, frames: "1057-1207"}
+          - {chunk: c09, frames: "1208-1358"}
+          - {chunk: c10, frames: "1359-1509"}
+          - {chunk: c11, frames: "1510-1660"}
+          - {chunk: c12, frames: "1661-1803"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install system deps for headless Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2
+      - run: npm ci
+      - name: Render chunk
+        env:
+          VIDEO: 30_porter_kulkas
+        run: npx remotion render src/index.ts "$VIDEO" "out/${{ matrix.chunk }}.mp4" --frames=${{ matrix.frames }} --concurrency=4 --log=verbose
+      - uses: actions/upload-artifact@v4
+        with:
+          name: porter-kulkas-${{ matrix.chunk }}
+          path: out/${{ matrix.chunk }}.mp4
+          if-no-files-found: error
